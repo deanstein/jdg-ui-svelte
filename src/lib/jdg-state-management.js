@@ -10,7 +10,17 @@ import {
 	showDevTools,
 	imagesLoading
 } from './stores/jdg-ui-store.js';
-import { draftImageMetaRegistry, draftImageRegistryRepo } from './stores/jdg-temp-store.js';
+import JDG_SAVE_STATUS from './schemas/jdg-save-status.js';
+import {
+	clearImageMetaRegistryCache,
+	fetchImageMetaRegistry
+} from './jdg-persistence-management.js';
+import {
+	draftImageMetaRegistry,
+	draftImageRegistryRepo,
+	registryReloadVersion,
+	saveStatus
+} from './stores/jdg-temp-store.js';
 import { jdgSizes } from './jdg-shared-styles.js';
 
 //
@@ -103,6 +113,29 @@ export const hideImageDetailModal = () => {
 	// Clear registry context set by gallery when viewing a different registry
 	draftImageMetaRegistry.set(undefined);
 	draftImageRegistryRepo.set(undefined);
+};
+
+// Re-fetch image meta registry from GitHub after a save so editing can continue in-session
+export const reloadImageMetaRegistryAfterSave = async (repoName) => {
+	if (!repoName) {
+		throw new Error('No image registry repo selected. Cannot reload registry.');
+	}
+
+	saveStatus.set(JDG_SAVE_STATUS.loading);
+
+	try {
+		clearImageMetaRegistryCache(repoName);
+		const registry = await fetchImageMetaRegistry(repoName);
+		draftImageMetaRegistry.set(registry);
+		draftImageRegistryRepo.set(repoName);
+		registryReloadVersion.update((version) => version + 1);
+		saveStatus.set(null);
+		return registry;
+	} catch (err) {
+		console.error('Failed to reload image meta registry:', err);
+		saveStatus.set(JDG_SAVE_STATUS.saveFailed);
+		throw err;
+	}
 };
 
 //

@@ -17,7 +17,8 @@
 		draftTimelineHost,
 		timelineEventsOrdered,
 		draftImageMetaRegistry,
-		draftImageRegistryRepo
+		draftImageRegistryRepo,
+		registryReloadVersion
 	} from '$lib/stores/jdg-temp-store.js';
 	import { get } from 'svelte/store';
 	import {
@@ -200,7 +201,7 @@
 	let lastFetchedRegistryRepoName = undefined;
 	let registryFetchInProgress = false;
 
-	async function loadTimelineImageMetaRegistry(registryRepoName) {
+	async function loadTimelineImageMetaRegistry(registryRepoName, { forceReload = false } = {}) {
 		if (!registryRepoName) {
 			timelineImageMetaRegistry = undefined;
 			lastFetchedRegistryRepoName = undefined;
@@ -209,14 +210,22 @@
 		}
 
 		// If the timeline uses the same repo as the current website, use the already-loaded context registry (or fetch if context is missing)
-		if (registryRepoName === $currentRepoName && contextImageMetaRegistry !== undefined) {
+		if (
+			!forceReload &&
+			registryRepoName === $currentRepoName &&
+			contextImageMetaRegistry !== undefined
+		) {
 			timelineImageMetaRegistry = contextImageMetaRegistry;
 			lastFetchedRegistryRepoName = registryRepoName;
 			registryFetchInProgress = false;
 			return;
 		}
 
-		if (registryRepoName === lastFetchedRegistryRepoName && timelineImageMetaRegistry) {
+		if (
+			!forceReload &&
+			registryRepoName === lastFetchedRegistryRepoName &&
+			timelineImageMetaRegistry
+		) {
 			registryFetchInProgress = false;
 			return; // Already loaded
 		}
@@ -240,6 +249,16 @@
 	// Fetch the timeline's registry when the host's registry repo is set/changes
 	$: if (timelineHost?.imageMetaRegistryRepo) {
 		loadTimelineImageMetaRegistry(timelineHost.imageMetaRegistryRepo);
+	}
+
+	// Re-fetch when user reloads registry after saving image meta
+	let lastKnownRegistryReloadVersion = 0;
+	$: if ($registryReloadVersion > lastKnownRegistryReloadVersion) {
+		lastKnownRegistryReloadVersion = $registryReloadVersion;
+		if (timelineHost?.imageMetaRegistryRepo) {
+			lastFetchedRegistryRepoName = undefined;
+			loadTimelineImageMetaRegistry(timelineHost.imageMetaRegistryRepo, { forceReload: true });
+		}
 	}
 
 	// Create a store for the timeline's registry and set it as context

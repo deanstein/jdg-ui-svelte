@@ -18,6 +18,8 @@ export let draftImageMetaRegistry = writable(undefined);
 export let draftImageRegistryRepo = writable(undefined);
 // The image registry repo to use for the gallery
 export let selectedGalleryRegistryRepo = writable(undefined);
+// Incremented after image meta save to signal gallery/timeline to re-fetch registry
+export let registryReloadVersion = writable(0);
 
 /*** TIMELINE ***/
 export let draftTimelineHostCollection = writable(undefined);
@@ -39,6 +41,7 @@ const storeMap = {
 	draftImageMetaRegistry,
 	draftImageRegistryRepo,
 	selectedGalleryRegistryRepo,
+	registryReloadVersion,
 	// timeline
 	draftTimelineHostCollection,
 	isTimelineHostDrafting,

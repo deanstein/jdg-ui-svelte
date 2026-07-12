@@ -8,6 +8,7 @@
 	import {
 		draftImageMetaRegistry,
 		draftImageRegistryRepo,
+		registryReloadVersion,
 		selectedGalleryRegistryRepo
 	} from '$lib/stores/jdg-temp-store.js';
 	import { fetchImageMetaRegistry } from '$lib/jdg-persistence-management.js';
@@ -98,6 +99,16 @@
 		fetchedRegistry = undefined;
 		fetchError = null;
 		lastFetchedRepoName = undefined;
+	}
+
+	// Re-fetch when user reloads registry after saving image meta
+	let lastKnownRegistryReloadVersion = 0;
+	$: if ($registryReloadVersion > lastKnownRegistryReloadVersion) {
+		lastKnownRegistryReloadVersion = $registryReloadVersion;
+		if (registryRepoName) {
+			lastFetchedRepoName = undefined;
+			loadRemoteRegistry(registryRepoName);
+		}
 	}
 
 	// So ImageMetaModal (sibling, not child) can show current selection when user changes dropdown

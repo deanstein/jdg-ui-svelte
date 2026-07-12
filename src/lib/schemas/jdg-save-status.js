@@ -31,8 +31,8 @@ const JDG_SAVE_STATUS = Object.freeze({
 	},
 	saveSuccessRebuilding: {
 		label:
-			'Saved! Website is now rebuilding with the new image metadata. Refresh to see the changes.',
-		notificationType: JDG_NOTIFICATION_TYPES.successPersistent // color, icon - persistent so user remembers to refresh
+			'Saved! Reload the registry to continue editing, or refresh the page to see site changes after rebuild.',
+		notificationType: JDG_NOTIFICATION_TYPES.successPersistent // color, icon - persistent until user reloads registry
 	}
 });
 

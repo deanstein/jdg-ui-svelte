@@ -2,12 +2,23 @@
 	import JDG_NOTIFICATION_TYPES from '$lib/schemas/jdg-notification-types.js';
 	import JDG_SAVE_STATUS from '$lib/schemas/jdg-save-status.js';
 
-	import { saveFunction, saveStatus } from '$lib/stores/jdg-temp-store.js';
+	import { reloadImageMetaRegistryAfterSave } from '$lib/jdg-state-management.js';
+	import { repoName } from '$lib/stores/jdg-ui-store.js';
+	import {
+		draftImageRegistryRepo,
+		saveFunction,
+		saveStatus,
+		selectedGalleryRegistryRepo
+	} from '$lib/stores/jdg-temp-store.js';
 
 	import { JDGButton, JDGNotificationBanner, runFnSyncOrAsync } from '$lib/index.js';
 
 	export let showBanner = false;
 	export let scrollOnStatusChange = true;
+
+	let isReloadingRegistry = false;
+
+	$: reloadRegistryRepoName = $selectedGalleryRegistryRepo || $draftImageRegistryRepo || $repoName;
 
 	// Show the banner when there's a valid save status
 	$: {
@@ -29,6 +40,18 @@
 			}
 		}
 	}
+
+	const onClickReloadRegistry = async () => {
+		if (isReloadingRegistry || !reloadRegistryRepoName) return;
+		isReloadingRegistry = true;
+		try {
+			await reloadImageMetaRegistryAfterSave(reloadRegistryRepoName);
+		} catch (err) {
+			alert(`Failed to reload registry: ${err.message}`);
+		} finally {
+			isReloadingRegistry = false;
+		}
+	};
 </script>
 
 <JDGNotificationBanner
@@ -49,6 +72,17 @@
 			fontSize={'1.35svh'}
 			paddingTopBottom={'3px'}
 			paddingLeftRight={'10px'}
+		/>
+	{/if}
+	{#if $saveStatus === JDG_SAVE_STATUS.saveSuccessRebuilding}
+		<JDGButton
+			label={isReloadingRegistry ? 'Reloading...' : 'Reload registry'}
+			faIcon={isReloadingRegistry ? 'fa-spinner fa-spin' : 'fa-rotate-right'}
+			onClickFunction={onClickReloadRegistry}
+			fontSize={'1.35svh'}
+			paddingTopBottom={'3px'}
+			paddingLeftRight={'10px'}
+			isEnabled={!isReloadingRegistry && Boolean(reloadRegistryRepoName)}
 		/>
 	{/if}
 </JDGNotificationBanner>
