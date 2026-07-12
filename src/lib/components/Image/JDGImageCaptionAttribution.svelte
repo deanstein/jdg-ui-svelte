@@ -18,6 +18,7 @@
 		getThemePalette,
 		jdgSizes
 	} from '$lib/jdg-shared-styles.js';
+	import { resolveSharedString } from '$lib/jdg-shared-strings.js';
 
 	$: palette = getThemePalette($colorMode);
 
@@ -29,6 +30,7 @@
 	export let matchBodyCopyPadding = false; // if true, uses same padding as body copy (for full-width use only)
 	export let maxTextWidthPx = undefined; // useful for cases where caption/attribution is outside image but must match image width
 	export let backgroundColorRgba = undefined;
+	$: resolvedAttribution = resolveSharedString(imageMeta?.attribution);
 	$: resolvedBackgroundColorRgba = backgroundColorRgba ?? $themeColors.imageLabelBackground;
 
 	let availableWidthRef; // element to determine available space for caption
@@ -227,7 +229,7 @@
 	}
 </script>
 
-{#if (showCaption && imageMeta.caption) || (showAttribution && imageMeta.attribution) || (showDate && formattedDateDisplay)}
+{#if (showCaption && imageMeta.caption) || (showAttribution && resolvedAttribution) || (showDate && formattedDateDisplay)}
 	<div bind:this={availableWidthRef} class="jdg-caption-attribution-available-width-ref">
 		<!-- svelte-ignore a11y-no-noninteractive-tabindex -- role and tabindex are only set when isCaptionTooLong (expand/collapse is available) -->
 		<div
@@ -262,12 +264,12 @@
 						</div>
 					</div>
 				{/if}
-				{#if showAttribution && imageMeta.attribution}
+				{#if showAttribution && resolvedAttribution}
 					<div
 						class="caption-attribution-flex-container {captionAttributionDynamicCss} {attributionCss}"
 					>
 						<div class="attribution-text">
-							{imageMeta.attribution}
+							{resolvedAttribution}
 						</div>
 					</div>
 				{/if}

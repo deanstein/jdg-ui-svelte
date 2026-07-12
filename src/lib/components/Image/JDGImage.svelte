@@ -41,6 +41,7 @@
 	} from '$lib/jdg-utils.js';
 
 	import { jdgBreakpoints, jdgColors, jdgDurations, jdgSizes } from '$lib/jdg-shared-styles.js';
+	import { resolveSharedString } from '$lib/jdg-shared-strings.js';
 	import {
 		JDGButton,
 		JDGImageCaptionAttribution,
@@ -69,6 +70,7 @@
 	// and schema version is up to date. This ensures any consumer of JDGImage
 	// automatically gets upgraded imageMetas.
 	$: imageMeta = upgradeImageMeta(imageMeta);
+	$: resolvedAttribution = resolveSharedString(imageMeta?.attribution);
 	export let maxHeight = '350px'; // image will never exceed this height, but could be less depending on other props
 	export let maxWidth = 'auto'; // if not defined, takes available space
 	export let useAutoHeightOnMobile = true; // if true, sets height to 'auto' on smallest breakpoint for no cropping if calculatedAutoHeight is less than maxHeightPxFromProp (ignores cropToFitContainer)
@@ -1213,7 +1215,7 @@
 			<div class="image-blur-background"></div>
 		{/if}
 		<!-- caption and attribution -->
-		{#if (showCaption && imageMeta.caption) || (showAttribution && imageMeta.attribution)}
+		{#if (showCaption && imageMeta.caption) || (showAttribution && resolvedAttribution)}
 			<div class="caption-attribution-wrapper {captionAttributionWrapperCssDynamic}">
 				<JDGImageCaptionAttribution {imageMeta} {showCaption} {showAttribution} {showDate} />
 			</div>

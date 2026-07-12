@@ -59,6 +59,7 @@
 		JDGTextInput
 	} from '$lib/index.js';
 	import { jdgColors, jdgBreakpoints, themeColors } from '$lib/jdg-shared-styles.js';
+	import { resolveSharedString } from '$lib/jdg-shared-strings.js';
 
 	// Read from and write to this store
 	export let eventStore = writable(instantiateObject(jdgTimelineEvent));
@@ -161,10 +162,12 @@
 		$localEventStore.isMediaWrapper && firstImageMeta?.caption
 			? firstImageMeta.caption
 			: $localEventStore.description ?? '';
-	$: displaySource =
+	$: displaySource = resolveSharedString(
 		$localEventStore.isMediaWrapper && firstImageMeta?.attribution
 			? firstImageMeta.attribution
-			: $localEventStore.source ?? '';
+			: $localEventStore.source ?? ''
+	);
+	$: resolvedFirstImageAttribution = resolveSharedString(firstImageMeta?.attribution ?? '');
 
 	// When event is a media wrapper, use image date/isApprxDate if they exist; otherwise use event values (same as JDGTimelineEvent)
 	$: effectiveDate =
@@ -578,7 +581,7 @@
 	{#each renderFields as { key, def, isAdditional } (key)}
 		<!-- Source field only shows when editing or when it has content, or when isMediaWrapper is checked and first media has source -->
 		<!-- Images field only shows when editing or when the event has at least one image -->
-		{#if (key !== 'source' || isEditing || $localEventStore.source || ($localEventStore.isMediaWrapper && firstImageMeta?.attribution)) && (key !== 'images' || isEditing || hasImages)}
+		{#if (key !== 'source' || isEditing || $localEventStore.source || ($localEventStore.isMediaWrapper && resolvedFirstImageAttribution)) && (key !== 'images' || isEditing || hasImages)}
 			<JDGInputContainer label={def.label}>
 				{#if def.inputType === JDG_INPUT_TYPES.DATE}
 					<div class="date-with-checkbox">

@@ -3,6 +3,25 @@ export const jdgSharedStrings = {
 	jdgCopyrightName: 'Joshua Dean Goldstein'
 };
 
+const SHARED_STRING_REF_PATTERN = /^jdgSharedStrings\.([A-Za-z_][A-Za-z0-9_]*)$/;
+const loggedMissingSharedStringKeys = new Set();
+
+/** Resolve stored jdgSharedStrings references (e.g. from JSON image-meta registries) for display. */
+export const resolveSharedString = (value) => {
+	if (value == null || typeof value !== 'string') return value ?? '';
+	const match = value.match(SHARED_STRING_REF_PATTERN);
+	if (!match) return value;
+	const key = match[1];
+	if (Object.prototype.hasOwnProperty.call(jdgSharedStrings, key)) {
+		return jdgSharedStrings[key];
+	}
+	if (!loggedMissingSharedStringKeys.has(key)) {
+		loggedMissingSharedStringKeys.add(key);
+		console.warn(`[jdg-ui-svelte] jdgSharedStrings key not found: "${key}"`);
+	}
+	return '';
+};
+
 // Common sources/attributions for timeline events and image metadata
 // Used in COMBOBOX input to provide suggestions while allowing custom entry
 // The 'value' is stored in the data, and 'label' is displayed to the user

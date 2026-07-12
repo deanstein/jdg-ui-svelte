@@ -10,9 +10,11 @@
 
 	import { JDGImage, JDGImageCaptionAttribution, JDGOverlay } from '$lib/index.js';
 	import { jdgBreakpoints } from '$lib/jdg-shared-styles.js';
+	import { resolveSharedString } from '$lib/jdg-shared-strings.js';
 	import { colorMode, imageViewerScale, imageViewerWidth } from '$lib/stores/jdg-ui-store.js';
 
 	export let imageMeta = instantiateObject(jdgImageMeta);
+	$: resolvedAttribution = resolveSharedString(imageMeta?.attribution);
 
 	// JDGImage upgrades imageMeta internally, which mutates the shared object
 	// Make CSS reactive so it updates when imageMeta changes
@@ -68,7 +70,7 @@
 			doScaleOnScrollOrZoom={true}
 		/>
 		<!-- only show caption/attribution/date if image is not scaled -->
-		{#if $imageViewerScale === 1.0 && (imageMeta.caption || imageMeta.attribution || imageMeta.date)}
+		{#if $imageViewerScale === 1.0 && (imageMeta.caption || resolvedAttribution || imageMeta.date)}
 			<div
 				class="image-caption-attribution-wrapper"
 				style="width: {$imageViewerWidth}px; max-width: 100%;"

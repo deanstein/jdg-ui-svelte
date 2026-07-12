@@ -14,6 +14,7 @@
 
 	import { JDGButton, JDGImage, JDGImageCaptionAttribution, JDGImageTile } from '$lib/index.js';
 	import { themeColors } from '$lib/jdg-shared-styles.js';
+	import { resolveSharedString } from '$lib/jdg-shared-strings.js';
 	import { getImageAspectRatioRecord } from '$lib/jdg-state-management.js';
 	import {
 		getMaxElementHeightPx,
@@ -48,6 +49,7 @@
 	let flexRowRef;
 	let carouselRef; // used for only auto-advancing when carousel is visible
 	let activeImageMeta = imageMetaSet[0]; // start with the first image
+	$: resolvedActiveAttribution = resolveSharedString(activeImageMeta?.attribution);
 	let kludge = true; // kludge to force a "crossfade" effect by swapping divs via flag
 	let intervalId; // identifier for the auto-advance setInterval() call
 
@@ -398,7 +400,7 @@
 			/>
 		</div>
 	</div>
-	{#if (showCaption && activeImageMeta.caption) || (showAttribution && activeImageMeta.attribution) || (showDate && activeImageMeta.date)}
+	{#if (showCaption && activeImageMeta.caption) || (showAttribution && resolvedActiveAttribution) || (showDate && activeImageMeta.date)}
 		<div class="caption-attribution-wrapper {dynamicThumbnailContainerWidthCss}">
 			<JDGImageCaptionAttribution
 				imageMeta={activeImageMeta}
