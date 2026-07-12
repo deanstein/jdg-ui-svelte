@@ -12,6 +12,7 @@
 	} from '$lib/stores/jdg-temp-store.js';
 
 	import { JDGButton, JDGNotificationBanner, runFnSyncOrAsync } from '$lib/index.js';
+	import { jdgSizes } from '$lib/jdg-shared-styles.js';
 
 	export let showBanner = false;
 	export let scrollOnStatusChange = true;
@@ -69,7 +70,7 @@
 			onClickFunction={() => {
 				runFnSyncOrAsync($saveFunction);
 			}}
-			fontSize={'1.35svh'}
+			fontSize={jdgSizes.bannerButtonFontSize}
 			paddingTopBottom={'3px'}
 			paddingLeftRight={'10px'}
 		/>
@@ -79,7 +80,7 @@
 			label={isReloadingRegistry ? 'Reloading...' : 'Reload registry'}
 			faIcon={isReloadingRegistry ? 'fa-spinner fa-spin' : 'fa-rotate-right'}
 			onClickFunction={onClickReloadRegistry}
-			fontSize={'1.35svh'}
+			fontSize={jdgSizes.bannerButtonFontSize}
 			paddingTopBottom={'3px'}
 			paddingLeftRight={'10px'}
 			isEnabled={!isReloadingRegistry && Boolean(reloadRegistryRepoName)}
