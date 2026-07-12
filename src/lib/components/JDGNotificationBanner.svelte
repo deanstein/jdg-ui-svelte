@@ -106,6 +106,7 @@
 			background-color: ${backgroundColor ?? notificationType?.color};
 			${hasActions
 				? `
+				gap: 10px;
 				@media (max-width: ${bp0}) {
 					flex-direction: column;
 					gap: 8px;
