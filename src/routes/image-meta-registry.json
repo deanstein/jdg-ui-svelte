@@ -559,13 +559,15 @@
     "test": {
       "id": "8f2a3c50-d3f9-4092-9f24-4223a5f1003a",
       "src": "https://res.cloudinary.com/jdg-main/image/upload/v1767421888/jdg-ui-svelte/image-testing/test.jpg",
-      "caption": "This is a test image",
+      "caption": "This is a test image - with an edit!",
       "attribution": "",
-      "alt": "This is a test image",
+      "alt": "This is a test image - with an edit!",
       "title": "",
+      "isApprxDate": false,
+      "showInTimeline": true,
       "showBackgroundBlur": true,
       "toolbarJustification": "right",
-      "version": "0.5.1"
+      "version": "0.7.1"
     }
   },
   "blue_mall_60s70s_1": {
