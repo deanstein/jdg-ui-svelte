@@ -35,6 +35,7 @@
 		formatTimelineEventDateLong,
 		formatAgeDisplayWithRounding,
 		getIsObjectInArray,
+		getNumDaysBetweenDates,
 		getYearsAndMonthsBetweenDates,
 		instantiateObject,
 		parseTimelineEventDate,
@@ -346,28 +347,31 @@
 			$timelineEventModalInceptionDate,
 			eventDateCorrected
 		);
+		const ageDays = getNumDaysBetweenDates($timelineEventModalInceptionDate, eventDateCorrected);
 		eventAge = ageData.years;
 		// Format age display with rounding logic
 		eventAgeDisplay = formatAgeDisplayWithRounding(
 			ageData.years,
 			ageData.months,
-			eventAgeShowMonths
+			eventAgeShowMonths,
+			ageDays
 		);
 		// Determine if age is positive (event after inception) or negative (event before inception)
 		if (eventAgeDisplay) {
-			const totalYears = ageData.years + ageData.months / 12;
-			isEventAgePositive = totalYears > 0 || (totalYears === 0 && ageData.months > 0);
+			isEventAgePositive = ageDays > 0;
 		} else {
 			isEventAgePositive = true; // Default, won't be used if display is null
 		}
 
 		const yearsAgoData = getYearsAndMonthsBetweenDates(eventDateCorrected, new Date());
+		const yearsAgoDays = getNumDaysBetweenDates(eventDateCorrected, new Date());
 		yearsAgo = yearsAgoData.years;
 		// Format years ago display with rounding logic
 		yearsAgoDisplay = formatAgeDisplayWithRounding(
 			yearsAgoData.years,
 			yearsAgoData.months,
-			eventAgeShowMonths
+			eventAgeShowMonths,
+			yearsAgoDays
 		);
 	}
 

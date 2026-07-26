@@ -541,7 +541,7 @@ export const formatAgeDisplay = (years, months) => {
 	return parts.join(', ');
 };
 
-export const formatAgeDisplayWithRounding = (years, months, showMonths = false) => {
+export const formatAgeDisplayWithRounding = (years, months, showMonths = false, totalDays = null) => {
 	// Check for invalid values
 	if (!isFinite(years) || !isFinite(months)) {
 		return null;
@@ -550,16 +550,21 @@ export const formatAgeDisplayWithRounding = (years, months, showMonths = false) 
 	// Calculate total decimal years
 	const totalYears = years + months / 12;
 
-	// If both years and months are 0, show nothing
-	if (years === 0 && months === 0) {
-		return null;
-	}
-
-	// If total is less than 1 year, show months (if months > 0)
+	// If total is less than 1 year, show months, weeks, or days
 	if (Math.abs(totalYears) < 1) {
 		if (months !== 0) {
 			return `${Math.abs(months)} ${Math.abs(months) === 1 ? 'month' : 'months'}`;
 		}
+
+		if (totalDays !== null && totalDays !== 0) {
+			const absDays = Math.abs(totalDays);
+			if (absDays < 7) {
+				return `${absDays} ${absDays === 1 ? 'day' : 'days'}`;
+			}
+			const weeks = Math.floor(absDays / 7);
+			return `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+		}
+
 		return null;
 	}
 

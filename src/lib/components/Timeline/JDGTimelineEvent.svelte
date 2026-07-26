@@ -11,6 +11,7 @@
 
 	import { colorMode, isMobileBreakpoint, isTabletBreakpoint } from '$lib/stores/jdg-ui-store.js';
 	import {
+		getNumDaysBetweenDates,
 		getYearsAndMonthsBetweenDates,
 		formatAgeDisplayWithRounding,
 		instantiateObject,
@@ -329,18 +330,18 @@
 			eventDateCorrected = new Date(effectiveDate ?? upgradedEvent?.date ?? '');
 
 			const ageData = getYearsAndMonthsBetweenDates(timelineHost.inceptionDate, eventDateCorrected);
+			const ageDays = getNumDaysBetweenDates(timelineHost.inceptionDate, eventDateCorrected);
 			eventAge = ageData.years;
 			// Format age display with rounding logic
 			eventAgeDisplay = formatAgeDisplayWithRounding(
 				ageData.years,
 				ageData.months,
-				eventAgeShowMonths
+				eventAgeShowMonths,
+				ageDays
 			);
 			// Determine if age is positive (event after inception) or negative (event before inception)
-			// Check based on the formatted display - if it shows, determine sign from the data
 			if (eventAgeDisplay) {
-				const totalYears = ageData.years + ageData.months / 12;
-				isEventAgePositive = totalYears > 0 || (totalYears === 0 && ageData.months > 0);
+				isEventAgePositive = ageDays > 0;
 			} else {
 				isEventAgePositive = true; // Default, won't be used if display is null
 			}
