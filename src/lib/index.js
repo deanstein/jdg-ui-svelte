@@ -284,8 +284,14 @@ export { JDGLoadingSpinner };
 import JDGMenuIcon from './assets/svg/JDGMenuIcon.svelte';
 export { JDGMenuIcon };
 
+import JDGMidModRectangles from './assets/svg/JDGMidModRectangles.svelte';
+export { JDGMidModRectangles };
+
 import JDGRandomDelaunay from './assets/svg/JDGRandomDelaunay.svelte';
 export { JDGRandomDelaunay };
 
 import JDGRandomGradient from './assets/svg/JDGRandomGradient.svelte';
 export { JDGRandomGradient };
+
+import JDGStretchedTriangles from './assets/svg/JDGStretchedTriangles.svelte';
+export { JDGStretchedTriangles };
