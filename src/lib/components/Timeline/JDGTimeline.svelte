@@ -62,15 +62,18 @@
 		JDGImageAvatar,
 		JDGInputContainer,
 		JDGLoadingSpinner,
+		JDGModal,
 		JDGOverlay,
 		JDGPortal,
 		JDGRandomGradient,
 		JDGSaveStateBanner,
+		JDGSelect,
 		JDGSlider,
 		JDGTextInput,
 		JDGTimelineEvent,
 		JDGTimelineEventModal
 	} from '$lib/index.js';
+	import JDGTimelineYearHeading from './JDGTimelineYearHeading.svelte';
 	import {
 		jdgBreakpoints,
 		jdgColors,
@@ -129,15 +132,6 @@
 	export let addClickAddEvent = () => {};
 	// Called when a new avatar is selected (passes the new image key)
 	export let onAvatarChange = undefined;
-
-	/** Four-digit years → two lines (e.g. 19 / 78); otherwise null for a single-line label. */
-	function splitYearHeadingForDisplay(year) {
-		if (typeof year !== 'number' || !Number.isFinite(year)) return null;
-		const y = Math.trunc(year);
-		if (y < 1000 || y > 9999) return null;
-		const s = String(y);
-		return [s.slice(0, 2), s.slice(2)];
-	}
 
 	/** Same normalization as {@link JDGTimelineEventForm} (array or object of allowed keys). */
 	function normalizeEventTypeKeys(keys) {
@@ -1218,6 +1212,79 @@
 	$: visibleTimelineEventCount =
 		visibleTimelineRowItems.length + (showFilteredInception ? 1 : 0) + (showFilteredToday ? 1 : 0);
 
+	let showYearJumpModal = false;
+	let yearJumpSelectedYear = '';
+
+	$: visibleTimelineYears = (() => {
+		const years = new Set();
+		const addYear = (event) => {
+			const y = getYearFromTimelineEvent(event);
+			if (y !== null) years.add(y);
+		};
+		if (showFilteredInception && emptyStateEvent) addYear(emptyStateEvent);
+		for (const row of visibleTimelineRowItems) addYear(row.event);
+		if (showFilteredToday && todayEvent) addYear(todayEvent);
+		return [...years].sort((a, b) => a - b);
+	})();
+
+	$: yearJumpOptionsGroup = {
+		years: Object.fromEntries(
+			visibleTimelineYears.map((y) => [String(y), { value: String(y), label: String(y) }])
+		)
+	};
+
+	function openYearJumpModal(year) {
+		if (effectivePreviewOnly) return;
+		if (!visibleTimelineYears.length) return;
+		const asNumber = typeof year === 'number' ? year : parseInt(String(year), 10);
+		yearJumpSelectedYear = visibleTimelineYears.includes(asNumber)
+			? String(asNumber)
+			: String(visibleTimelineYears[0]);
+		showYearJumpModal = true;
+	}
+
+	function closeYearJumpModal() {
+		showYearJumpModal = false;
+	}
+
+	function scrollElementWithinCanvas(el) {
+		const container = scrollingCanvasDivRef;
+		if (!container || !el) return;
+		const paddingTop = parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
+		const nextTop =
+			el.getBoundingClientRect().top -
+			container.getBoundingClientRect().top +
+			container.scrollTop -
+			paddingTop;
+		isProgrammaticScroll = true;
+		container.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
+		setTimeout(() => {
+			isProgrammaticScroll = false;
+		}, 400);
+	}
+
+	function scrollToYear(year) {
+		if (!scrollingCanvasDivRef || year == null) return;
+		const el = scrollingCanvasDivRef.querySelector(
+			`[data-timeline-year="${CSS.escape(String(year))}"]`
+		);
+		if (!el) return;
+		scrollElementWithinCanvas(el);
+	}
+
+	function goToSelectedYear(handleClose, event) {
+		const fromEvent =
+			event?.target && 'value' in event.target ? String(event.target.value) : yearJumpSelectedYear;
+		const year = parseInt(fromEvent, 10);
+		if (typeof handleClose === 'function') {
+			handleClose();
+		} else {
+			closeYearJumpModal();
+		}
+		if (!Number.isFinite(year)) return;
+		setTimeout(() => scrollToYear(year), 280);
+	}
+
 	// Compute the todayEvent row index based on spacing mode
 	// Sequential mode: place after all events
 	// Relative mode: place at the end of the proportional grid (row 1001)
@@ -1668,26 +1735,16 @@
 								{#if showYearHeadings}
 									{@const inceptionYear = getYearFromTimelineEvent(emptyStateEvent)}
 									{#if inceptionYear !== null}
-										{@const inceptionYearPair = splitYearHeadingForDisplay(inceptionYear)}
-										<div
-											class="timeline-decade-heading {timelineDecadeRowCss}"
-											role="group"
-											aria-label={String(inceptionYear)}
-										>
-											<div class="timeline-decade-heading__year {timelineDecadeYearColumnCss}">
-												<p class="timeline-decade-heading__label {timelineYearHeadingLabelCss}">
-													{#if inceptionYearPair}
-														<span class={timelineYearHeadingStackFirstCss}
-															>{inceptionYearPair[0]}</span
-														><span class={timelineYearHeadingStackSecondCss}
-															>{inceptionYearPair[1]}</span
-														>
-													{:else}
-														{inceptionYear}
-													{/if}
-												</p>
-											</div>
-										</div>
+										<JDGTimelineYearHeading
+											year={inceptionYear}
+											rowCss={timelineDecadeRowCss}
+											yearColumnCss={timelineDecadeYearColumnCss}
+											labelCss={timelineYearHeadingLabelCss}
+											stackFirstCss={timelineYearHeadingStackFirstCss}
+											stackSecondCss={timelineYearHeadingStackSecondCss}
+											enableYearJump={!effectivePreviewOnly}
+											onClick={openYearJumpModal}
+										/>
 									{/if}
 								{/if}
 								<JDGTimelineEvent
@@ -1741,23 +1798,16 @@
 										</div>
 									{/if}
 									{#if showYearHeadings && rowYear !== null && rowYear !== prevRowYear}
-										{@const rowYearPair = splitYearHeadingForDisplay(rowYear)}
-										<div
-											class="timeline-decade-heading {timelineDecadeRowCss}"
-											role="group"
-											aria-label={String(rowYear)}
-										>
-											<div class="timeline-decade-heading__year {timelineDecadeYearColumnCss}">
-												<p class="timeline-decade-heading__label {timelineYearHeadingLabelCss}">
-													{#if rowYearPair}
-														<span class={timelineYearHeadingStackFirstCss}>{rowYearPair[0]}</span
-														><span class={timelineYearHeadingStackSecondCss}>{rowYearPair[1]}</span>
-													{:else}
-														{rowYear}
-													{/if}
-												</p>
-											</div>
-										</div>
+										<JDGTimelineYearHeading
+											year={rowYear}
+											rowCss={timelineDecadeRowCss}
+											yearColumnCss={timelineDecadeYearColumnCss}
+											labelCss={timelineYearHeadingLabelCss}
+											stackFirstCss={timelineYearHeadingStackFirstCss}
+											stackSecondCss={timelineYearHeadingStackSecondCss}
+											enableYearJump={!effectivePreviewOnly}
+											onClick={openYearJumpModal}
+										/>
 									{/if}
 									<JDGTimelineEvent
 										{timelineHost}
@@ -1836,25 +1886,16 @@
 										? getYearFromTimelineEvent(prevEventBeforeToday)
 										: null}
 									{#if todayYear !== null && todayYear !== prevYearBeforeToday}
-										{@const todayYearPair = splitYearHeadingForDisplay(todayYear)}
-										<div
-											class="timeline-decade-heading {timelineDecadeRowCss}"
-											role="group"
-											aria-label={String(todayYear)}
-										>
-											<div class="timeline-decade-heading__year {timelineDecadeYearColumnCss}">
-												<p class="timeline-decade-heading__label {timelineYearHeadingLabelCss}">
-													{#if todayYearPair}
-														<span class={timelineYearHeadingStackFirstCss}>{todayYearPair[0]}</span
-														><span class={timelineYearHeadingStackSecondCss}
-															>{todayYearPair[1]}</span
-														>
-													{:else}
-														{todayYear}
-													{/if}
-												</p>
-											</div>
-										</div>
+										<JDGTimelineYearHeading
+											year={todayYear}
+											rowCss={timelineDecadeRowCss}
+											yearColumnCss={timelineDecadeYearColumnCss}
+											labelCss={timelineYearHeadingLabelCss}
+											stackFirstCss={timelineYearHeadingStackFirstCss}
+											stackSecondCss={timelineYearHeadingStackSecondCss}
+											enableYearJump={!effectivePreviewOnly}
+											onClick={openYearJumpModal}
+										/>
 									{/if}
 								{/if}
 								<JDGTimelineEvent
@@ -1936,6 +1977,29 @@
 	</JDGPortal>
 {/if}
 
+{#if showYearJumpModal}
+	<JDGPortal>
+		<JDGModal
+			onClickCloseButton={closeYearJumpModal}
+			width="min(22rem, 92vw)"
+			height="auto"
+			maximizeWidthOnMobile={false}
+			overflow="visible"
+		>
+			<div
+				slot="modal-content-slot"
+				class="year-jump-modal-content"
+				let:handleClose
+				on:change={(event) => goToSelectedYear(handleClose, event)}
+			>
+				<JDGInputContainer label="Jump to year" justification="center">
+					<JDGSelect optionsGroup={yearJumpOptionsGroup} bind:inputValue={yearJumpSelectedYear} />
+				</JDGInputContainer>
+			</div>
+		</JDGModal>
+	</JDGPortal>
+{/if}
+
 <style>
 	.timeline-wrapper {
 		position: relative;
@@ -1964,6 +2028,14 @@
 	/* Prevent internal timeline scrolling when in preview-only mode */
 	.timeline-wrapper.preview-only .timeline-scrolling-canvas {
 		overflow: hidden;
+	}
+
+	.year-jump-modal-content {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		width: 100%;
+		box-sizing: border-box;
 	}
 
 	.timeline-loading-overlay {
