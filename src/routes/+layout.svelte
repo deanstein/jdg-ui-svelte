@@ -21,7 +21,8 @@
 		JDGFooter,
 		JDGHeader,
 		JDGNotificationBanner,
-		JDGSocialMedia
+		JDGSocialMedia,
+		JDGStretchedTriangles
 	} from '$lib/index.js';
 	import { jdgColors, jdgSizes } from '$lib/jdg-shared-styles.js';
 	import sharedStrings from './shared-strings.js';
@@ -130,7 +131,9 @@
 		suppressAlphaOnScroll={false}
 		showColorModeToggle={true}
 	/>
-	<JDGBackground />
+	<JDGBackground>
+		<JDGStretchedTriangles />
+	</JDGBackground>
 	<!-- all content goes in this slot -->
 	<slot />
 	<JDGFooter
