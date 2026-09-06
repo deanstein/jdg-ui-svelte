@@ -541,7 +541,12 @@ export const formatAgeDisplay = (years, months) => {
 	return parts.join(', ');
 };
 
-export const formatAgeDisplayWithRounding = (years, months, showMonths = false, totalDays = null) => {
+export const formatAgeDisplayWithRounding = (
+	years,
+	months,
+	showMonths = false,
+	totalDays = null
+) => {
 	// Check for invalid values
 	if (!isFinite(years) || !isFinite(months)) {
 		return null;

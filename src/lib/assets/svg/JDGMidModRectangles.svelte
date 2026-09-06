@@ -55,7 +55,9 @@
 			const baseX = i * columnWidth;
 			const isEdge = i === 0 || i === numberOfColumns;
 			const jitter = () =>
-				isEdge ? 0 : d3.randomUniform(-columnWidth * columnJitterRatio, columnWidth * columnJitterRatio)();
+				isEdge
+					? 0
+					: d3.randomUniform(-columnWidth * columnJitterRatio, columnWidth * columnJitterRatio)();
 			dividers.push({ topX: baseX + jitter(), bottomX: baseX + jitter() });
 		}
 
