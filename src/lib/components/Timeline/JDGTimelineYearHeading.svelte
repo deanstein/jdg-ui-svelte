@@ -56,7 +56,8 @@
 				<button
 					type="button"
 					class={yearTextButtonCss}
-					aria-label={`Jump to year, currently ${year}`}
+					title="Jump to another year"
+					aria-label="Jump to another year"
 					on:click|stopPropagation={() => onClick(year)}
 				>
 					{#if yearPair}
