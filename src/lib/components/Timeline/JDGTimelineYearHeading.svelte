@@ -94,6 +94,18 @@
 		position: relative;
 	`;
 
+	/** Matches the inter-item `gap` in `JDGTimelineEvent` `eventRowCss` (none at desktop). */
+	const rowGapCss = css`
+		@media (max-width: ${jdgBreakpoints.width[0].toString() + jdgBreakpoints.unit}) {
+			gap: ${jdgSizes.nTimelineEventGapSize / 4 + jdgSizes.timelineUnit};
+		}
+		@media (min-width: ${jdgBreakpoints.width[0].toString() +
+			jdgBreakpoints.unit}) and (max-width: ${jdgBreakpoints.width[1].toString() +
+			jdgBreakpoints.unit}) {
+			gap: ${jdgSizes.nTimelineEventGapSize / 4 + jdgSizes.timelineUnit};
+		}
+	`;
+
 	/**
 	 * Matches the extra right margin `JDGTimelineEvent` puts on its date/year column
 	 * (`eventDateYearCss > :nth-child(1)`), so the node/line/panel land on the spine.
@@ -129,21 +141,28 @@
 		jdgSizes.timelineUnit};
 	`;
 
+	// The connector line only shows on desktop, matching `JDGTimelineEvent`.
 	let eventLineCss = css``;
 	$: eventLineCss = css`
-		display: flex;
+		display: none;
 		flex-shrink: 0;
 		width: 2rem;
 		height: ${jdgSizes.nTimelineEventNodeSize / 3 + jdgSizes.timelineUnit};
 		background-color: ${$themeColors.textSecondary};
+		@media (min-width: ${jdgBreakpoints.width[1].toString() + jdgBreakpoints.unit}) {
+			display: flex;
+		}
 	`;
 
-	/** Same slot as `.timeline-event-content-outer-container` (padding 3px after the 2rem line). */
+	/**
+	 * Fills the remaining row width (like `.timeline-event-content-outer-container`) so the
+	 * absolutely-positioned panel can anchor to both the content start and the row's right edge.
+	 */
 	const jumpSlotCss = css`
 		position: relative;
-		flex-shrink: 0;
+		flex: 1 1 0;
+		min-width: 0;
 		align-self: center;
-		width: 0;
 		height: 0;
 		overflow: visible;
 	`;
@@ -152,11 +171,12 @@
 	$: jumpPanelCss = css`
 		position: absolute;
 		left: 3px;
+		right: 3px;
 		top: 0;
 		transform: translateY(-50%);
 		z-index: 2;
-		width: 16rem;
-		max-width: min(16rem, 70vw);
+		width: auto;
+		max-width: 16rem;
 		box-sizing: border-box;
 		height: max-content;
 		display: flex;
@@ -182,7 +202,12 @@
 	`;
 </script>
 
-<div class="timeline-decade-heading {rowCss} {headingRowCss} {headingRowOpenCss}" data-timeline-year={year}>
+<div
+	class="timeline-decade-heading {rowCss} {headingRowCss} {headingRowOpenCss} {enableYearJump
+		? rowGapCss
+		: ''}"
+	data-timeline-year={year}
+>
 	<div class="timeline-decade-heading__year {yearColumnCss} {enableYearJump ? yearColumnGapCss : ''}">
 		<p class="timeline-decade-heading__label {labelCss}">
 			{#if enableYearJump}

@@ -62,7 +62,6 @@
 		JDGImageAvatar,
 		JDGInputContainer,
 		JDGLoadingSpinner,
-		JDGModal,
 		JDGOverlay,
 		JDGPortal,
 		JDGRandomGradient,
@@ -1214,9 +1213,9 @@
 
 	let yearJumpOpenYear = null;
 	let yearJumpSelectedYear = '';
-	let showYearJumpModal = false;
 
-	$: yearJumpUseOverlay = $isDesktopBreakpoint;
+	// In-row overlay picker at every breakpoint; width is constrained to fit like an event row.
+	const yearJumpUseOverlay = true;
 
 	$: visibleTimelineYears = (() => {
 		const years = new Set();
@@ -1248,29 +1247,11 @@
 		if (effectivePreviewOnly) return;
 		if (!visibleTimelineYears.length) return;
 		const asNumber = setYearJumpSelection(year);
-		if (!yearJumpUseOverlay) {
-			yearJumpOpenYear = null;
-			showYearJumpModal = true;
-			return;
-		}
 		if (yearJumpOpenYear === asNumber) {
 			yearJumpOpenYear = null;
 			return;
 		}
 		yearJumpOpenYear = asNumber;
-	}
-
-	$: if (!yearJumpUseOverlay && yearJumpOpenYear != null) {
-		showYearJumpModal = true;
-		yearJumpOpenYear = null;
-	}
-
-	$: if (yearJumpUseOverlay && showYearJumpModal) {
-		showYearJumpModal = false;
-	}
-
-	function closeYearJumpModal() {
-		showYearJumpModal = false;
 	}
 
 	function scrollElementWithinCanvas(el) {
@@ -1298,22 +1279,13 @@
 		scrollElementWithinCanvas(el);
 	}
 
-	function goToSelectedYear(handleClose, event) {
+	function goToSelectedYear(event) {
 		const fromEvent =
 			event?.target && 'value' in event.target ? String(event.target.value) : yearJumpSelectedYear;
 		const year = parseInt(fromEvent, 10);
 		yearJumpOpenYear = null;
-		if (typeof handleClose === 'function') {
-			handleClose();
-		} else {
-			showYearJumpModal = false;
-		}
 		if (!Number.isFinite(year)) return;
-		if (yearJumpUseOverlay) {
-			scrollToYear(year);
-		} else {
-			setTimeout(() => scrollToYear(year), 280);
-		}
+		scrollToYear(year);
 	}
 
 	// Compute the todayEvent row index based on spacing mode
@@ -2023,29 +1995,6 @@
 	</JDGPortal>
 {/if}
 
-{#if showYearJumpModal}
-	<JDGPortal>
-		<JDGModal
-			onClickCloseButton={closeYearJumpModal}
-			width="min(22rem, 92vw)"
-			height="auto"
-			maximizeWidthOnMobile={false}
-			overflow="visible"
-		>
-			<div
-				slot="modal-content-slot"
-				class="year-jump-modal-content"
-				let:handleClose
-				on:change={(event) => goToSelectedYear(handleClose, event)}
-			>
-				<JDGInputContainer label="Jump to year" justification="center">
-					<JDGSelect optionsGroup={yearJumpOptionsGroup} bind:inputValue={yearJumpSelectedYear} />
-				</JDGInputContainer>
-			</div>
-		</JDGModal>
-	</JDGPortal>
-{/if}
-
 <style>
 	.timeline-wrapper {
 		position: relative;
@@ -2074,14 +2023,6 @@
 	/* Prevent internal timeline scrolling when in preview-only mode */
 	.timeline-wrapper.preview-only .timeline-scrolling-canvas {
 		overflow: hidden;
-	}
-
-	.year-jump-modal-content {
-		display: flex;
-		flex-direction: column;
-		align-items: stretch;
-		width: 100%;
-		box-sizing: border-box;
 	}
 
 	.timeline-loading-overlay {
