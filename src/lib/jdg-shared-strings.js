@@ -1,6 +1,6 @@
 export const jdgSharedStrings = {
 	// used for copyright and photo credits
-	jdgCopyrightName: 'Joshua Dean Goldstein'
+	jdgCopyrightName: 'Josh Goldstein'
 };
 
 const SHARED_STRING_REF_PATTERN = /^jdgSharedStrings\.([A-Za-z_][A-Za-z0-9_]*)$/;

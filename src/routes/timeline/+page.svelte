@@ -224,7 +224,7 @@
 	let draftTimelineHostImageMetaRegistryRepoNameStore = writable();
 
 	// Show timeline as preview only?
-	let previewMode = true;
+	let previewMode = false;
 	let previewModeTouch = false;
 
 	// Create Select options,

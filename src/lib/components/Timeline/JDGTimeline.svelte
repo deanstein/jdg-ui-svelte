@@ -1212,8 +1212,11 @@
 	$: visibleTimelineEventCount =
 		visibleTimelineRowItems.length + (showFilteredInception ? 1 : 0) + (showFilteredToday ? 1 : 0);
 
-	let showYearJumpModal = false;
+	let yearJumpOpenYear = null;
 	let yearJumpSelectedYear = '';
+	let showYearJumpModal = false;
+
+	$: yearJumpUseOverlay = $isDesktopBreakpoint;
 
 	$: visibleTimelineYears = (() => {
 		const years = new Set();
@@ -1233,14 +1236,37 @@
 		)
 	};
 
-	function openYearJumpModal(year) {
-		if (effectivePreviewOnly) return;
-		if (!visibleTimelineYears.length) return;
+	function setYearJumpSelection(year) {
 		const asNumber = typeof year === 'number' ? year : parseInt(String(year), 10);
 		yearJumpSelectedYear = visibleTimelineYears.includes(asNumber)
 			? String(asNumber)
 			: String(visibleTimelineYears[0]);
+		return parseInt(yearJumpSelectedYear, 10);
+	}
+
+	function toggleYearJump(year) {
+		if (effectivePreviewOnly) return;
+		if (!visibleTimelineYears.length) return;
+		const asNumber = setYearJumpSelection(year);
+		if (!yearJumpUseOverlay) {
+			yearJumpOpenYear = null;
+			showYearJumpModal = true;
+			return;
+		}
+		if (yearJumpOpenYear === asNumber) {
+			yearJumpOpenYear = null;
+			return;
+		}
+		yearJumpOpenYear = asNumber;
+	}
+
+	$: if (!yearJumpUseOverlay && yearJumpOpenYear != null) {
 		showYearJumpModal = true;
+		yearJumpOpenYear = null;
+	}
+
+	$: if (yearJumpUseOverlay && showYearJumpModal) {
+		showYearJumpModal = false;
 	}
 
 	function closeYearJumpModal() {
@@ -1276,13 +1302,18 @@
 		const fromEvent =
 			event?.target && 'value' in event.target ? String(event.target.value) : yearJumpSelectedYear;
 		const year = parseInt(fromEvent, 10);
+		yearJumpOpenYear = null;
 		if (typeof handleClose === 'function') {
 			handleClose();
 		} else {
-			closeYearJumpModal();
+			showYearJumpModal = false;
 		}
 		if (!Number.isFinite(year)) return;
-		setTimeout(() => scrollToYear(year), 280);
+		if (yearJumpUseOverlay) {
+			scrollToYear(year);
+		} else {
+			setTimeout(() => scrollToYear(year), 280);
+		}
 	}
 
 	// Compute the todayEvent row index based on spacing mode
@@ -1743,7 +1774,12 @@
 											stackFirstCss={timelineYearHeadingStackFirstCss}
 											stackSecondCss={timelineYearHeadingStackSecondCss}
 											enableYearJump={!effectivePreviewOnly}
-											onClick={openYearJumpModal}
+											isJumpOpen={yearJumpUseOverlay && yearJumpOpenYear === inceptionYear}
+											onClick={toggleYearJump}
+											onDismiss={() => (yearJumpOpenYear = null)}
+											optionsGroup={yearJumpOptionsGroup}
+											bind:inputValue={yearJumpSelectedYear}
+											onSelectChange={goToSelectedYear}
 										/>
 									{/if}
 								{/if}
@@ -1806,7 +1842,12 @@
 											stackFirstCss={timelineYearHeadingStackFirstCss}
 											stackSecondCss={timelineYearHeadingStackSecondCss}
 											enableYearJump={!effectivePreviewOnly}
-											onClick={openYearJumpModal}
+											isJumpOpen={yearJumpUseOverlay && yearJumpOpenYear === rowYear}
+											onClick={toggleYearJump}
+											onDismiss={() => (yearJumpOpenYear = null)}
+											optionsGroup={yearJumpOptionsGroup}
+											bind:inputValue={yearJumpSelectedYear}
+											onSelectChange={goToSelectedYear}
 										/>
 									{/if}
 									<JDGTimelineEvent
@@ -1894,7 +1935,12 @@
 											stackFirstCss={timelineYearHeadingStackFirstCss}
 											stackSecondCss={timelineYearHeadingStackSecondCss}
 											enableYearJump={!effectivePreviewOnly}
-											onClick={openYearJumpModal}
+											isJumpOpen={yearJumpUseOverlay && yearJumpOpenYear === todayYear}
+											onClick={toggleYearJump}
+											onDismiss={() => (yearJumpOpenYear = null)}
+											optionsGroup={yearJumpOptionsGroup}
+											bind:inputValue={yearJumpSelectedYear}
+											onSelectChange={goToSelectedYear}
 										/>
 									{/if}
 								{/if}

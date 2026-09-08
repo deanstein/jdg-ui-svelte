@@ -1,6 +1,10 @@
 <script>
+	import { onDestroy } from 'svelte';
 	import { css } from '@emotion/css';
-	import { jdgColors } from '$lib/jdg-shared-styles.js';
+
+	import { colorMode } from '$lib/stores/jdg-ui-store.js';
+	import { jdgBreakpoints, jdgColors, jdgSizes, themeColors } from '$lib/jdg-shared-styles.js';
+	import JDGSelect from '../Input/JDGSelect.svelte';
 
 	export let year;
 	export let rowCss = '';
@@ -9,7 +13,12 @@
 	export let stackFirstCss = '';
 	export let stackSecondCss = '';
 	export let enableYearJump = true;
+	export let isJumpOpen = false;
 	export let onClick = () => {};
+	export let onDismiss = () => {};
+	export let optionsGroup = undefined;
+	export let inputValue = '';
+	export let onSelectChange = () => {};
 
 	/** Four-digit years → two lines (e.g. 19 / 78); otherwise null for a single-line label. */
 	function splitYearHeadingForDisplay(value) {
@@ -21,6 +30,39 @@
 	}
 
 	$: yearPair = splitYearHeadingForDisplay(year);
+
+	let yearButtonEl;
+	let jumpPanelEl;
+	let listeningForOutsidePointer = false;
+
+	function onOutsidePointerDown(event) {
+		if (!isJumpOpen) return;
+		const target = event.target;
+		if (!(target instanceof Node)) return;
+		if (jumpPanelEl && jumpPanelEl.contains(target)) return;
+		if (yearButtonEl && yearButtonEl.contains(target)) return;
+		onDismiss();
+	}
+
+	function bindOutsidePointerListener() {
+		if (typeof window === 'undefined' || listeningForOutsidePointer) return;
+		window.addEventListener('pointerdown', onOutsidePointerDown, true);
+		listeningForOutsidePointer = true;
+	}
+
+	function unbindOutsidePointerListener() {
+		if (typeof window === 'undefined' || !listeningForOutsidePointer) return;
+		window.removeEventListener('pointerdown', onOutsidePointerDown, true);
+		listeningForOutsidePointer = false;
+	}
+
+	$: if (isJumpOpen) {
+		bindOutsidePointerListener();
+	} else {
+		unbindOutsidePointerListener();
+	}
+
+	onDestroy(unbindOutsidePointerListener);
 
 	const yearTextButtonCss = css`
 		display: block;
@@ -47,17 +89,110 @@
 			border-radius: 4px;
 		}
 	`;
+
+	const headingRowCss = css`
+		position: relative;
+	`;
+
+	/**
+	 * Matches the extra right margin `JDGTimelineEvent` puts on its date/year column
+	 * (`eventDateYearCss > :nth-child(1)`), so the node/line/panel land on the spine.
+	 */
+	const yearColumnGapCss = css`
+		@media (max-width: ${jdgBreakpoints.width[0].toString() + jdgBreakpoints.unit}) {
+			margin-right: ${jdgSizes.nTimelineEventGapSize / 4 + jdgSizes.timelineUnit};
+		}
+		@media (min-width: ${jdgBreakpoints.width[0].toString() +
+			jdgBreakpoints.unit}) and (max-width: ${jdgBreakpoints.width[1].toString() +
+			jdgBreakpoints.unit}) {
+			margin-right: ${jdgSizes.nTimelineEventGapSize / 4 + jdgSizes.timelineUnit};
+		}
+		@media (min-width: ${jdgBreakpoints.width[1].toString() + jdgBreakpoints.unit}) {
+			margin-right: ${jdgSizes.timelineEventGapSize};
+		}
+	`;
+
+	$: headingRowOpenCss = isJumpOpen
+		? css`
+				z-index: 4;
+			`
+		: '';
+
+	let eventNodeCss = css``;
+	$: eventNodeCss = css`
+		flex-shrink: 0;
+		height: ${jdgSizes.timelineEventNodeSize};
+		aspect-ratio: 1;
+		border-radius: 1rem;
+		background-color: ${$themeColors.textSecondary};
+		margin-left: ${-((jdgSizes.nTimelineEventNodeSize - jdgSizes.nTimelineSpineWidth) / 2) +
+		jdgSizes.timelineUnit};
+	`;
+
+	let eventLineCss = css``;
+	$: eventLineCss = css`
+		display: flex;
+		flex-shrink: 0;
+		width: 2rem;
+		height: ${jdgSizes.nTimelineEventNodeSize / 3 + jdgSizes.timelineUnit};
+		background-color: ${$themeColors.textSecondary};
+	`;
+
+	/** Same slot as `.timeline-event-content-outer-container` (padding 3px after the 2rem line). */
+	const jumpSlotCss = css`
+		position: relative;
+		flex-shrink: 0;
+		align-self: center;
+		width: 0;
+		height: 0;
+		overflow: visible;
+	`;
+
+	let jumpPanelCss = css``;
+	$: jumpPanelCss = css`
+		position: absolute;
+		left: 3px;
+		top: 0;
+		transform: translateY(-50%);
+		z-index: 2;
+		width: 16rem;
+		max-width: min(16rem, 70vw);
+		box-sizing: border-box;
+		height: max-content;
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: flex-start;
+		gap: 8px;
+		padding: 8px;
+		border-radius: 8px;
+		background-color: ${$colorMode === 'dark'
+			? 'rgba(40, 40, 40, 0.96)'
+			: 'rgba(245, 245, 245, 0.96)'};
+		box-shadow: 0 4px 16px rgba(0, 0, 0, ${$colorMode === 'dark' ? 0.45 : 0.18});
+	`;
+
+	let jumpLabelCss = css``;
+	$: jumpLabelCss = css`
+		margin: 0;
+		font-weight: bold;
+		line-height: 1.2;
+		color: ${$themeColors.text};
+		font-size: ${jdgSizes.fontSizeBodySm};
+	`;
 </script>
 
-<div class="timeline-decade-heading {rowCss}" data-timeline-year={year}>
-	<div class="timeline-decade-heading__year {yearColumnCss}">
+<div class="timeline-decade-heading {rowCss} {headingRowCss} {headingRowOpenCss}" data-timeline-year={year}>
+	<div class="timeline-decade-heading__year {yearColumnCss} {enableYearJump ? yearColumnGapCss : ''}">
 		<p class="timeline-decade-heading__label {labelCss}">
 			{#if enableYearJump}
 				<button
+					bind:this={yearButtonEl}
 					type="button"
 					class={yearTextButtonCss}
 					title="Jump to another year"
 					aria-label="Jump to another year"
+					aria-expanded={isJumpOpen}
 					on:click|stopPropagation={() => onClick(year)}
 				>
 					{#if yearPair}
@@ -77,4 +212,21 @@
 			{/if}
 		</p>
 	</div>
+	{#if enableYearJump && isJumpOpen}
+		<div class={eventNodeCss} aria-hidden="true"></div>
+		<div class={eventLineCss} aria-hidden="true"></div>
+		<div class={jumpSlotCss}>
+			<div
+				bind:this={jumpPanelEl}
+				class={jumpPanelCss}
+				on:change={onSelectChange}
+				on:click|stopPropagation
+				on:keydown|stopPropagation
+				role="presentation"
+			>
+				<div class={jumpLabelCss}>Jump to year</div>
+				<JDGSelect {optionsGroup} bind:inputValue />
+			</div>
+		</div>
+	{/if}
 </div>
