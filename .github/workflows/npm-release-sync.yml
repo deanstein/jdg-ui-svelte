@@ -1,55 +1,48 @@
 name: Sync npm publish to GitHub Release
 
-# Runs when you publish to npm and then trigger this workflow with the new version.
-# GitHub cannot see npmjs.com publishes, so run this manually after each npm publish.
+# Same job as `yarn backfill`: for published npm versions, tag the package.json
+# bump commit and create a GitHub release. Now also runs when package.json
+# changes on main. Writes use a GitHub App token; GITHUB_TOKEN is read-only.
+permissions:
+  contents: read
+
 on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - src/lib/tools/backfill/**
+      - .github/workflows/npm-release-sync.yml
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Version just published to npm (e.g. 2.0.0)'
-        required: true
+      execute:
+        description: 'Create tags and releases (unchecked = dry run)'
+        type: boolean
+        default: true
+      hard_limit:
+        description: 'Only consider the newest N versions (empty = all)'
         type: string
+        default: ''
 
 jobs:
-  create-release:
+  sync-releases:
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: write
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Find version-bump commit
-        id: find_commit
-        run: |
-          VERSION="${{ github.event.inputs.version }}"
-          for commit in $(git log --pretty=format:%H -- package.json); do
-            cur=$(git show "$commit:package.json" 2>/dev/null | jq -r .version // empty)
-            [ "$cur" != "$VERSION" ] && continue
-            parent=$(git show "$commit^:package.json" 2>/dev/null | jq -r .version // empty)
-            [ "$parent" = "$VERSION" ] && continue
-            echo "sha=$commit" >> $GITHUB_OUTPUT
-            exit 0
-          done
-          echo "::error::No commit found where package.json version was set to $VERSION"
-          exit 1
-
-      - name: Create tag at version-bump commit
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag "v${{ github.event.inputs.version }}" "${{ steps.find_commit.outputs.sha }}"
-          git push origin "v${{ github.event.inputs.version }}"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/setup-node@v4
         with:
-          tag_name: v${{ github.event.inputs.version }}
-          name: v${{ github.event.inputs.version }}
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          node-version: '22'
+
+      - name: Sync tags and releases from npm + package.json history
+        run: |
+          args=()
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] || [ "${{ github.event.inputs.execute }}" = "true" ]; then
+            args+=(--execute)
+          fi
+          if [ -n "${{ github.event.inputs.hard_limit }}" ]; then
+            args+=(--hard-limit "${{ github.event.inputs.hard_limit }}")
+          fi
+          node src/lib/tools/backfill/run-backfill.js "${args[@]}"
