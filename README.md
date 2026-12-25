@@ -72,13 +72,22 @@ yarn preview
 > NOTE: If changes are made after building, cancel the preview server, and run `yarn build` and `yarn preview` again to ensure the latest version of the package is built. This also helps ensure any linked websites use the latest local package.
 
 # Publishing
-First, update the version in package.json by incrementing whichever field makes sense given the current changes.
+First, update the version in `package.json` by incrementing whichever field makes sense given the current changes. Commit and push that bump to `main`.
 
-Then:
+Then publish:
 ```bash
 yarn npm publish
 ```
 For scoped packages on the public registry, add `--access public` if needed.
+
+GitHub tags and releases are created from published npm versions. After the new version is on npm, the **Sync npm publish to GitHub Release** workflow tags the `package.json` bump commit and creates the matching GitHub release. That workflow also runs when `package.json` changes on `main`, but it keys off npm, so a push that happens before publish can no-op. If that happens, re-run the workflow after publishing.
+
+`yarn backfill` is the same job, for a local dry run or fallback:
+```bash
+yarn backfill --hard-limit 1
+yarn backfill --execute --hard-limit 1
+```
+The first command previews the newest missing tag/release. The second creates it.
 
 # Usage
 If the host app doesn't already have jdg-ui-svelte installed:
