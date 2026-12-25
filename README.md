@@ -72,15 +72,17 @@ yarn preview
 > NOTE: If changes are made after building, cancel the preview server, and run `yarn build` and `yarn preview` again to ensure the latest version of the package is built. This also helps ensure any linked websites use the latest local package.
 
 # Publishing
-First, update the version in `package.json` by incrementing whichever field makes sense given the current changes. Commit and push that bump to `main`.
+First, update the version in `package.json` by incrementing whichever field makes sense given the current changes, then commit the bump.
 
-Then publish:
+Publish before pushing:
 ```bash
 yarn npm publish
 ```
 For scoped packages on the public registry, add `--access public` if needed.
 
-GitHub tags and releases are created from published npm versions. After the new version is on npm, the **Sync npm publish to GitHub Release** workflow tags the `package.json` bump commit and creates the matching GitHub release. That workflow also runs when `package.json` changes on `main`, but it keys off npm, so a push that happens before publish can no-op. If that happens, re-run the workflow after publishing.
+Then push the version-bump commit to `main`. The **Sync npm publish to GitHub Release** workflow runs on that push, sees the new version on npm, tags the bump commit, and creates the matching GitHub release.
+
+The workflow keys off npm, so pushing the bump before publishing can no-op. If that already happened, re-run **Sync npm publish to GitHub Release** after the publish.
 
 `yarn backfill` is the same job, for a local dry run or fallback:
 ```bash
