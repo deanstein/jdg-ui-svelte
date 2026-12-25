@@ -86,6 +86,12 @@ If the host app doesn't already have jdg-ui-svelte installed:
 yarn add jdg-ui-svelte@latest
 ```
 
+## Shared URLs
+
+Canonical URLs used across JDG sites live in [`src/lib/stores/jdg-shared-urls.json`](src/lib/stores/jdg-shared-urls.json). Consuming apps should read them from `jdgSharedUrlsStore` rather than hardcoding the same links.
+
+To make a sweeping URL change, edit that JSON file and push it to `main` on GitHub. `JDGAppContainer` fetches the file from the repo on load, so sites pick up the new URL without installing a new package version. If the fetch fails, the site falls back to the JSON bundled with the installed package.
+
 ## Admin mode (token-based)
 
 Admin state cannot be spoofed from the client: it is either from a **server-issued JWT** (admin worker) or from an **app-provided store** (`adminModeSource`).
