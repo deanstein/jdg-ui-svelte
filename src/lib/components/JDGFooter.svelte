@@ -44,7 +44,7 @@
 	export let repoName = jdgUiSvelteRepoName;
 	export let appVersion = undefined;
 	export let additionalVersionData = undefined; // optional additional version data, applicable to some sites
-	export let copyright = jdgSharedStrings.jdgCopyrightName; // appears after the (C) symbol
+	export let copyright = jdgSharedStrings.jdgCompanyName; // appears after the (C) symbol
 	export let copyrightHref = undefined; // optional href for <a> element around copyright name
 	export let disclaimer = undefined; // optional disclaimer, applicable to some sites
 	export let alignItems = 'left';
